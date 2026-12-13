@@ -1,5 +1,10 @@
 ## 2.14.1 (2026-12-04)
 
+### Branding
+
+- Replaced legacy launcher logos and installer artwork with the AeroBlock mark.
+- Updated Windows, macOS, and Linux installer metadata and release assets.
+
 ### Fixes
 
 - If you change your account in-game, it's also changed in launcher by [Wyvest](https://github.com/Wyvest)

@@ -3,6 +3,14 @@ name: AeroBlock Release Build
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/aeroblock_release.yml'
+      - '.github/scripts/upload-release-assets.sh'
+      - 'packages/aeroblock_app/**'
+      - '.github/media/RepoBanner.png'
+      - 'README.md'
 
 # NOTE: CARGO_PACKAGER_SIGN_PRIVATE_KEY* are deliberately NOT declared at
 # workflow level. Swatinem/rust-cache folds every `CARGO*`-prefixed environment
@@ -656,6 +664,7 @@ jobs:
           overwrite: true
 
   cli:
+    if: false # AeroBlock releases contain installers only; no standalone CLI downloads.
     needs: prepare
     permissions:
       contents: write

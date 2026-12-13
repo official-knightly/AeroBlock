@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="https://github.com/official-knightly/AeroBlock/blob/main/packages/aeroblock_app/assets/icon.png" alt="Repository Banner" />
+<img src="https://github.com/official-knightly/AeroBlock/blob/main/packages/aeroblock_app/assets/icon.png" alt="AeroBlock logo" />
 
 # AeroBlock
 The monorepo containing the code for AeroBlock and its core backend.
@@ -11,48 +11,13 @@ AeroBlock is a Minecraft client featuring fully 100% open-source components, off
 
 ## Installing
 
-You can install the latest release of AeroBlock from our [GitHub releases](https://github.com/official-knightly/AeroBlock/releases/latest).
+Download the Windows installer, macOS DMG, or Linux AppImage from the [latest AeroBlock release](https://github.com/official-knightly/AeroBlock/releases/latest).
 
-| Windows (x86_64 & ARM64) | macOS (Intel & Apple Silicon) | Linux (x86_64)                                          |
-|--------------------------|-------------------------------|---------------------------------------------------------|
-| Installer 🔄      | DMG 🔄                        | AppImage 🔄                                             |
-|                  | App Bundle 🔄                 | DEB                                                     |
-|                  |                               | RPM                                                     |
-|                  |                               | *[RPM (COPR)](https://copr.fedorainfracloud.org/coprs/polyfrost/OneClient/) 🔄 |
-|                  |                               | [AUR](https://aur.archlinux.org/packages/oneclient-bin)|
-|                  |                               | Flatpak|
+| Windows (x86_64 & ARM64) | macOS (Intel & Apple Silicon) | Linux (x86_64) |
+|---|---|---|
+| AeroBlock installer (.exe) | AeroBlock installer (.dmg) | AeroBlock AppImage |
 
 > 🔄 = Has support for autoupdating built-in
-
-<details>
-
-<summary><h3>Flatpak Installation</h3></summary>
-
-On most big distros, you can just double-click the .flatpak file to install it. You can also:
-1. First, navigate to the folder the .flatpak was downloaded in: (e.g. Downloads)
-```
-cd Downloads
-```
-2. You can then install the package: (change filename with the one you downloaded)
-```
-flatpak install ./AeroBlock_2.11.0_linux_x86_64.flatpak
-```
-</details>
-<details>
-
-<summary><h3>COPR Installation</h3></summary>
-
-On supported distributions (RHEL, Fedora, etc.), you can make use of the Fedora COPR instead of using the AppImage or manually installing the RPM file.
-1. First, you have to enable the repository:
-```
-sudo dnf copr enable polyfrost/OneClient
-```
-2. You can then install the package:
-```
-sudo dnf install oneclient-bin
-```
-
-</details>
 
 ## Contributing
 
@@ -88,7 +53,7 @@ cargo install cargo-packager --locked
 # Build the binary, then bundle it for the current OS:
 cargo build --release -p aeroblock_app
 cargo packager --release -p aeroblock_app --formats <targets>
-#   Windows: nsis      macOS: app,dmg      Linux: deb,appimage
+#   Windows: nsis      macOS: app,dmg      Linux: appimage (DEB metadata is used by packaging)
 ```
 
 

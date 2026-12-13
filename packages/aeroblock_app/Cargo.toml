@@ -100,8 +100,8 @@ winresource = "=0.1.31"
 product-name = "AeroBlock"
 identifier = "io.github.official_knightly.AeroBlock"
 category = "Game"
-publisher = "Polyfrost Inc."
-copyright = "© 2026 Polyfrost Inc."
+publisher = "Official Knightly"
+copyright = "© 2026 Official Knightly"
 homepage = "https://github.com/official-knightly/AeroBlock"
 long-description = "Next-generation open source Minecraft launcher"
 formats = ["nsis", "app", "dmg", "deb", "appimage"]
@@ -126,7 +126,7 @@ entitlements = "distribution/App.entitlements"
 info-plist-path = "distribution/Info.plist"
 
 [package.metadata.packager.dmg]
-background = "distribution/dmg-background.tiff"
+background = "distribution/dmg-background.png"
 window-size = { width = 600, height = 400 }
 app-position = { x = 160, y = 190 }
 application-folder-position = { x = 440, y = 190 }

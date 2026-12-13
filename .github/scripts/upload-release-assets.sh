@@ -2,77 +2,68 @@
 set -euo pipefail
 shopt -s nullglob
 
-# Identify the single updater artifact for this platform (the file with a
-# sibling .sig): -setup.exe (nsis), *.app.tar.gz (app), *.AppImage (appimage).
-# NOTE: nullglob is on, so an unmatched glob expands to nothing. Use arrays
-# rather than `ls <glob> | head` - the latter falls back to listing the cwd
-# when nothing matches, silently picking an unrelated file.
-fmt=""; ext=""; matches=()
+# Select the signed updater artifact for this platform. It is also the
+# Windows/Linux installer; macOS additionally publishes its drag-install DMG.
+fmt=""
+ext=""
+matches=()
 case "$OS_KEY" in
   windows) matches=("$OUT_DIR"/*-setup.exe); fmt="nsis"; ext="exe" ;;
   darwin)  matches=("$OUT_DIR"/*.app.tar.gz); fmt="app"; ext="app.tar.gz" ;;
   linux)   matches=("$OUT_DIR"/*.AppImage); fmt="appimage"; ext="AppImage" ;;
+  *) echo "::error::Unsupported release platform: $OS_KEY"; exit 1 ;;
 esac
+
 updater_file="${matches[0]:-}"
-if [ -z "$updater_file" ]; then
-  echo "::error::No updater artifact found in $OUT_DIR for $OS_KEY"
+if [ -z "$updater_file" ] || [ ! -f "$updater_file.sig" ]; then
+  echo "::error::Missing signed updater artifact or signature in $OUT_DIR for $OS_KEY"
   exit 1
 fi
 
-# The updater bundle isn't always arch-tagged by cargo-packager, so the two
-# macOS legs would collide on the release. Rename the updater artifact + its .sig
-# to an arch-unique name before upload, and point the manifest at that name.
+# Give all updater downloads a stable AeroBlock filename. The updater signature
+# must remain paired with these exact bytes.
 unique="AeroBlock_${VERSION}_${OS_KEY}_${ARCH}.${ext}"
 cp "$updater_file" "$OUT_DIR/$unique"
 cp "$updater_file.sig" "$OUT_DIR/$unique.sig"
 
-# cargo-packager names the .deb after the binary (aeroblock_app_<ver>_amd64.deb).
-# Rename it to the same AeroBlock_<ver>_<os>_<arch> scheme as the other assets so
-# the AUR aeroblock-bin package can point at a stable, predictable URL.
-deb_unique=""
-deb_matches=("$OUT_DIR"/*.deb)
-if [ -e "${deb_matches[0]:-}" ]; then
-  deb_unique="AeroBlock_${VERSION}_${OS_KEY}_${ARCH}.deb"
-  cp "${deb_matches[0]}" "$OUT_DIR/$deb_unique"
+release_assets=("$OUT_DIR/$unique" "$OUT_DIR/$unique.sig")
+
+# macOS users install from a DMG; the .app.tar.gz above is only for in-app updates.
+if [ "$OS_KEY" = darwin ]; then
+  dmg_matches=("$OUT_DIR"/*.dmg)
+  dmg_file="${dmg_matches[0]:-}"
+  if [ -z "$dmg_file" ]; then
+    echo "::error::No macOS DMG found in $OUT_DIR"
+    exit 1
+  fi
+  dmg_unique="AeroBlock_${VERSION}_${OS_KEY}_${ARCH}.dmg"
+  cp "$dmg_file" "$OUT_DIR/$dmg_unique"
+  release_assets+=("$OUT_DIR/$dmg_unique")
 fi
 
-# Same treatment for the .rpm (cargo-generate-rpm names it
-# aeroblock_app-<ver>-1.x86_64.rpm).
-rpm_unique=""
-rpm_matches=("$OUT_DIR"/*.rpm)
-if [ -e "${rpm_matches[0]:-}" ]; then
-  rpm_unique="AeroBlock_${VERSION}_${OS_KEY}_${ARCH}.rpm"
-  cp "${rpm_matches[0]}" "$OUT_DIR/$rpm_unique"
-fi
+# Publish only end-user installers and the updater files required by the app.
+# Do not attach raw CLI binaries, DEB/RPM alternatives, or duplicate packager names.
+gh release upload "$TAG" "${release_assets[@]}" --clobber --repo "$GITHUB_REPOSITORY"
 
-# Upload human-facing installers (dmg/renamed deb/renamed rpm/AppImage/signed exe) +
-# the renamed updater bundle and its .sig. Skip the un-renamed updater bundle to avoid clashes.
-for f in "$OUT_DIR"/*.dmg ${deb_unique:+"$OUT_DIR/$deb_unique"} ${rpm_unique:+"$OUT_DIR/$rpm_unique"} "$OUT_DIR"/*.AppImage "$OUT_DIR"/*-setup.exe "$OUT_DIR/$unique" "$OUT_DIR/$unique.sig"; do
-  [ -e "$f" ] || continue
-  gh release upload "$TAG" "$f" --clobber
-done
-
-base="$unique"
 mkdir -p fragments
-PYTHON=python
-python3 -c "" 2>/dev/null && PYTHON=python3
 case "$OS_KEY" in
   darwin) KEYS="darwin-${ARCH} macos-${ARCH}" ;;
   *)      KEYS="${OS_KEY}-${ARCH}" ;;
 esac
+
 SIG="$(cat "$updater_file.sig")" \
-URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/${base}" \
+URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/${unique}" \
 FMT="$fmt" \
 KEYS="$KEYS" \
 FRAG_NAME="${OS_KEY}-${ARCH}" \
-"$PYTHON" - <<'PY'
+python3 - <<'PY'
 import json, os
 entry = {
-  "signature": os.environ["SIG"],
-  "url": os.environ["URL"],
-  "format": os.environ["FMT"],
+    "signature": os.environ["SIG"],
+    "url": os.environ["URL"],
+    "format": os.environ["FMT"],
 }
-frag = {key: entry for key in os.environ["KEYS"].split()}
+fragment = {key: entry for key in os.environ["KEYS"].split()}
 with open(f"fragments/{os.environ['FRAG_NAME']}.json", "w") as f:
-    json.dump(frag, f)
+    json.dump(fragment, f)
 PY
