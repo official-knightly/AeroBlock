@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src=".github/media/RepoBanner.png" alt="Repository Banner" />
+<img src="https://github.com/official-knightly/AeroBlock/blob/main/packages/aeroblock_app/assets/icon.png" alt="Repository Banner" />
 
 # AeroBlock
 The monorepo containing the code for AeroBlock and its core backend.
