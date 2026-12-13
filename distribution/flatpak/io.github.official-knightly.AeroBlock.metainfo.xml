@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.official_knightly.AeroBlock</id>
+  <name>AeroBlock</name>
+  <summary>Next-generation open source Minecraft launcher</summary>
+  <developer id="org.polyfrost">
+    <name>Polyfrost Inc.</name>
+  </developer>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-only</project_license>
+  <description>
+    <p>AeroBlock is a next-generation open source Minecraft launcher by Polyfrost.</p>
+  </description>
+  <launchable type="desktop-id">io.github.official_knightly.AeroBlock.desktop</launchable>
+  <url type="homepage">https://github.com/official-knightly/AeroBlock</url>
+  <url type="bugtracker">https://github.com/official-knightly/AeroBlock/issues</url>
+  <url type="vcs-browser">https://github.com/official-knightly/AeroBlock</url>
+  <content_rating type="oars-1.1"/>
+  <provides>
+    <binary>aeroblock_app</binary>
+  </provides>
+</component>

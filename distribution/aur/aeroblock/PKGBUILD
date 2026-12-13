@@ -1,0 +1,73 @@
+# Maintainer: Polyfrost <contact@atmofrost.org>
+pkgname=aeroblock
+pkgver=2.0.1
+pkgrel=1
+pkgdesc="Next-generation open source Minecraft launcher (built from source)"
+arch=('x86_64')
+url="https://github.com/official-knightly/AeroBlock"
+license=('GPL-3.0-only')
+depends=(
+  'fontconfig'
+  'freetype2'
+  'libglvnd'
+  'libxcursor'
+  'libxrandr'
+  'libxi'
+  'libxkbcommon'
+  'wayland'
+  'dbus'
+)
+makedepends=(
+  'rust'
+  'cargo'
+  'cmake'
+  'clang'
+  'pkgconf'
+  'python'
+)
+provides=('aeroblock')
+conflicts=('aeroblock-bin')
+options=(
+  '!lto'
+  '!debug'
+)
+source=("$pkgname-$pkgver.tar.gz::${url}/archive/refs/tags/aeroblock-${pkgver}.tar.gz")
+sha256sums=('SKIP')
+
+_srcdir="AeroBlock-aeroblock-${pkgver}"
+
+prepare() {
+  cd "$srcdir/$_srcdir"
+  export CARGO_HOME="$srcdir/cargo-home"
+  cargo fetch --locked --target "$(rustc -vV | sed -n 's/host: //p')"
+}
+
+build() {
+  cd "$srcdir/$_srcdir"
+  export CARGO_HOME="$srcdir/cargo-home"
+  export RUSTUP_TOOLCHAIN=stable
+  export CARGO_TARGET_DIR=target
+  cargo build --release --frozen --bin aeroblock_app
+}
+
+package() {
+  cd "$srcdir/$_srcdir"
+  local appdir="packages/aeroblock_app"
+
+  install -Dm755 "target/release/aeroblock_app" "$pkgdir/usr/bin/aeroblock_app"
+  ln -s aeroblock_app "$pkgdir/usr/bin/aeroblock"
+
+  install -dm755 "$pkgdir/usr/share/applications"
+  # The entry's file name is the desktop id the window's app id (aeroblock_app)
+  # is matched against, so it has to match what the deb/rpm ship; under any
+  # other name KDE finds no entry for the running window and shows no icon
+  sed -e 's|{{exec}}|aeroblock_app|g' \
+      -e 's|{{icon}}|io.github.official_knightly.AeroBlock|g' \
+      "$appdir/distribution/linux/io.github.official-knightly.aeroblock.template" \
+      > "$pkgdir/usr/share/applications/aeroblock_app.desktop"
+
+  install -Dm644 "$appdir/icons/32x32.png"    "$pkgdir/usr/share/icons/hicolor/32x32/apps/io.github.official_knightly.AeroBlock.png"
+  install -Dm644 "$appdir/icons/128x128.png"  "$pkgdir/usr/share/icons/hicolor/128x128/apps/io.github.official_knightly.AeroBlock.png"
+  install -Dm644 "$appdir/icons/128x128@2x.png" "$pkgdir/usr/share/icons/hicolor/256x256/apps/io.github.official_knightly.AeroBlock.png"
+  install -Dm644 "$appdir/icons/512x512.png"  "$pkgdir/usr/share/icons/hicolor/512x512/apps/io.github.official_knightly.AeroBlock.png"
+}
