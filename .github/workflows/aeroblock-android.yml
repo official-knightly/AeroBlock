@@ -1,0 +1,39 @@
+name: AeroBlock Android
+
+on:
+  push:
+    branches: [Only-mobile]
+    tags: ["android-v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.7"
+      - uses: android-actions/setup-android@v3
+      - name: Build APK
+        working-directory: mobile/android
+        run: gradle --no-daemon assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AeroBlock-Android-${{ github.sha }}
+          path: mobile/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+      - name: Publish tagged Android release
+        if: startsWith(github.ref, 'refs/tags/android-v')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: AeroBlock Android ${{ github.ref_name }}
+          files: mobile/android/app/build/outputs/apk/debug/app-debug.apk
+          generate_release_notes: true
