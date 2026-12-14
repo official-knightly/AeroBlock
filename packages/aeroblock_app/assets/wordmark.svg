@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 203" role="img" aria-label="AeroBlock">
+<rect width="1200" height="203" fill="#fff"/>
+<text x="600" y="150" text-anchor="middle" font-family="Arial,sans-serif" font-style="italic" font-weight="900" font-size="140" letter-spacing="-5" fill="#05070a">AEROBLOCK</text>
+<path d="M130 130 205 95 190 128 140 153z M390 128 460 95 444 128 400 153z M650 128 720 95 704 128 660 153z M910 128 980 95 964 128 920 153z" fill="#20B9F4"/>
+</svg>
