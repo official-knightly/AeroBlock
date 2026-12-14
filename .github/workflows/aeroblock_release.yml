@@ -277,8 +277,9 @@ jobs:
         if: matrix.os_key == 'linux'
         env:
           CI: 'true'
-          CARGO_PACKAGER_SIGN_PRIVATE_KEY: ${{ secrets.CARGO_PACKAGER_SIGN_PRIVATE_KEY }}
-          CARGO_PACKAGER_SIGN_PRIVATE_KEY_PASSWORD: ${{ secrets.CARGO_PACKAGER_SIGN_PRIVATE_KEY_PASSWORD }}
+        # Linux packages are published unsigned. Keep the signing secrets scoped
+        # to the platform signing jobs; cargo-packager rejects the shared key
+        # format here ("Missing comment in secret key").
         run: cargo packager --release --formats ${{ matrix.formats }} --verbose
 
       - name: Resolve packager output dir
