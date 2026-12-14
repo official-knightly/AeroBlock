@@ -7,6 +7,7 @@ import android.os.Bundle
 import android.provider.DocumentsContract
 import android.view.Gravity
 import android.widget.Button
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -35,13 +36,12 @@ class MainActivity : Activity() {
             setBackgroundColor(0xFF0D1118.toInt())
         }
         val scroll = ScrollView(this).apply { addView(root) }
-        root.addView(TextView(this).apply {
-            text = "A E R O B L O C K"
-            textSize = 25f
-            gravity = Gravity.CENTER
-            setTextColor(0xFFF4F7FA.toInt())
-            setPadding(0, dp(8), 0, dp(2))
-        }, matchWrap())
+        root.addView(ImageView(this).apply {
+            setImageResource(R.drawable.aeroblock_wordmark)
+            adjustViewBounds = true
+            scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
+            setPadding(dp(8), dp(8), dp(8), dp(8))
+        }, LinearLayout.LayoutParams(-1, dp(76)))
         root.addView(TextView(this).apply {
             text = "MOBILE MOD MANAGER"
             textSize = 11f
