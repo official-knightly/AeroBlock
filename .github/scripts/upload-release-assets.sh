@@ -2,15 +2,31 @@
 set -euo pipefail
 shopt -s nullglob
 
-# Select the signed updater artifact for this platform. It is also the
-# Windows/Linux installer; macOS additionally publishes its drag-install DMG.
+# Linux packages are intentionally unsigned because the Linux release job does
+# not use cargo-packager's private signing key. Publish the AppImage directly;
+# do not block the entire multi-platform release waiting for a nonexistent .sig.
+if [ "$OS_KEY" = linux ]; then
+  matches=("$OUT_DIR"/*.AppImage)
+  appimage="${matches[0]:-}"
+  if [ -z "$appimage" ] || [ ! -f "$appimage" ]; then
+    echo "::error::No Linux AppImage found in $OUT_DIR"
+    exit 1
+  fi
+  unique="AeroBlock_${VERSION}_linux_${ARCH}.AppImage"
+  cp "$appimage" "$OUT_DIR/$unique"
+  gh release upload "$TAG" "$OUT_DIR/$unique" --clobber --repo "$GITHUB_REPOSITORY"
+  echo "Uploaded Linux AppImage (unsigned; Linux updater signature is not configured)."
+  exit 0
+fi
+
+# Select the signed updater artifact for Windows/macOS. The macOS DMG is the
+# user-facing installer; the signed archive is used for in-app updates.
 fmt=""
 ext=""
 matches=()
 case "$OS_KEY" in
   windows) matches=("$OUT_DIR"/*-setup.exe); fmt="nsis"; ext="exe" ;;
   darwin)  matches=("$OUT_DIR"/*.app.tar.gz); fmt="app"; ext="app.tar.gz" ;;
-  linux)   matches=("$OUT_DIR"/*.AppImage); fmt="appimage"; ext="AppImage" ;;
   *) echo "::error::Unsupported release platform: $OS_KEY"; exit 1 ;;
 esac
 
@@ -20,15 +36,11 @@ if [ -z "$updater_file" ] || [ ! -f "$updater_file.sig" ]; then
   exit 1
 fi
 
-# Give all updater downloads a stable AeroBlock filename. The updater signature
-# must remain paired with these exact bytes.
 unique="AeroBlock_${VERSION}_${OS_KEY}_${ARCH}.${ext}"
 cp "$updater_file" "$OUT_DIR/$unique"
 cp "$updater_file.sig" "$OUT_DIR/$unique.sig"
-
 release_assets=("$OUT_DIR/$unique" "$OUT_DIR/$unique.sig")
 
-# macOS users install from a DMG; the .app.tar.gz above is only for in-app updates.
 if [ "$OS_KEY" = darwin ]; then
   dmg_matches=("$OUT_DIR"/*.dmg)
   dmg_file="${dmg_matches[0]:-}"
@@ -41,8 +53,6 @@ if [ "$OS_KEY" = darwin ]; then
   release_assets+=("$OUT_DIR/$dmg_unique")
 fi
 
-# Publish only end-user installers and the updater files required by the app.
-# Do not attach raw CLI binaries, DEB/RPM alternatives, or duplicate packager names.
 gh release upload "$TAG" "${release_assets[@]}" --clobber --repo "$GITHUB_REPOSITORY"
 
 mkdir -p fragments
