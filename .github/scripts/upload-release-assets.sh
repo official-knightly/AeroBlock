@@ -3,19 +3,23 @@ set -euo pipefail
 shopt -s nullglob
 
 # Linux packages are intentionally unsigned because the Linux release job does
-# not use cargo-packager's private signing key. Publish the AppImage directly;
-# do not block the entire multi-platform release waiting for a nonexistent .sig.
+# not use cargo-packager's private signing key. Publish each installable format
+# directly; Linux updater metadata is not generated for these unsigned packages.
 if [ "$OS_KEY" = linux ]; then
-  matches=("$OUT_DIR"/*.AppImage)
-  appimage="${matches[0]:-}"
-  if [ -z "$appimage" ] || [ ! -f "$appimage" ]; then
-    echo "::error::No Linux AppImage found in $OUT_DIR"
-    exit 1
-  fi
-  unique="AeroBlock_${VERSION}_linux_${ARCH}.AppImage"
-  cp "$appimage" "$OUT_DIR/$unique"
-  gh release upload "$TAG" "$OUT_DIR/$unique" --clobber --repo "$GITHUB_REPOSITORY"
-  echo "Uploaded Linux AppImage (unsigned; Linux updater signature is not configured)."
+  uploaded=()
+  for format in AppImage deb rpm; do
+    matches=("$OUT_DIR"/*."$format")
+    package="${matches[0]:-}"
+    if [ -z "$package" ] || [ ! -f "$package" ]; then
+      echo "::error::No Linux .$format installer found in $OUT_DIR"
+      exit 1
+    fi
+    unique="AeroBlock_${VERSION}_linux_${ARCH}.$format"
+    cp "$package" "$OUT_DIR/$unique"
+    uploaded+=("$OUT_DIR/$unique")
+  done
+  gh release upload "$TAG" "${uploaded[@]}" --clobber --repo "$GITHUB_REPOSITORY"
+  echo "Uploaded Linux AppImage, Debian, and RPM installers (unsigned)."
   exit 0
 fi
 
