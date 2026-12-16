@@ -851,3 +851,30 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ needs.prepare.outputs.tag }}
         run: gh release upload "$TAG" latest.json --clobber --repo "$GITHUB_REPOSITORY"
+
+      - name: Verify installer assets before publishing
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          assets="$(gh release view "$TAG" --json assets --jq '.assets[].name')"
+          for required in \
+            "AeroBlock_${{ needs.prepare.outputs.version }}_linux_x86_64.AppImage" \
+            "AeroBlock_${{ needs.prepare.outputs.version }}_linux_x86_64.deb" \
+            "AeroBlock_${{ needs.prepare.outputs.version }}_linux_x86_64.rpm" \
+            "AeroBlock_${{ needs.prepare.outputs.version }}_windows_x86_64.exe" \
+            "AeroBlock_${{ needs.prepare.outputs.version }}_darwin_x86_64.dmg" \
+            "AeroBlock_${{ needs.prepare.outputs.version }}_darwin_aarch64.dmg"; do
+            if ! grep -Fxq "$required" <<< "$assets"; then
+              echo "::error::Required installer is missing from release: $required"
+              exit 1
+            fi
+          done
+
+      - name: Publish completed release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+        run: gh release edit "$TAG" --draft=false --latest --repo "$GITHUB_REPOSITORY"
