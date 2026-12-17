@@ -393,6 +393,7 @@ jobs:
           echo "artifact-id=$id" >> "$GITHUB_OUTPUT"
 
       - name: (Windows) Submit SignPath signing request for app binary
+        if: false # Publish unsigned installers until signing credentials are configured.
         uses: signpath/github-action-submit-signing-request@ced31329c0317e779dad2eec2a7c3bb46ea1343e # v1.3
         with:
           api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
@@ -406,6 +407,7 @@ jobs:
           output-artifact-directory: signed-bin
 
       - name: (Windows) Swap in signed app binary
+        if: false
         shell: bash
         run: |
           set -euo pipefail
@@ -419,6 +421,7 @@ jobs:
           cp "$signed" "${{ matrix.out_dir }}/aeroblock_app.exe"
 
       - name: (Windows) Verify app binary is signed
+        if: false
         shell: pwsh
         run: |
           $sig = Get-AuthenticodeSignature '${{ matrix.out_dir }}/aeroblock_app.exe'
@@ -505,6 +508,7 @@ jobs:
           path: ${{ steps.win_installer.outputs.path }}
 
       - name: (Windows) Submit SignPath signing request
+        if: false # Installer is released unsigned until SignPath is configured.
         uses: signpath/github-action-submit-signing-request@ced31329c0317e779dad2eec2a7c3bb46ea1343e # v1.3
         with:
           api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
@@ -518,6 +522,7 @@ jobs:
           output-artifact-directory: signed
 
       - name: (Windows) Replace installer with signed one + recompute updater sig
+        if: false
         shell: bash
         env:
           CARGO_PACKAGER_SIGN_PRIVATE_KEY: ${{ secrets.CARGO_PACKAGER_SIGN_PRIVATE_KEY }}
@@ -585,6 +590,7 @@ jobs:
           version: 0.11.8
 
       - name: Import Apple Developer certificate
+        if: false # Build a usable unsigned DMG when Apple signing secrets are unavailable.
         env:
           APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
           APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
