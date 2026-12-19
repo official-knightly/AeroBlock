@@ -53,8 +53,9 @@ jobs:
       - name: Submit to COPR
         env:
           COPR_CONFIG_CONTENT: ${{ secrets.COPR_CONFIG }}
+          COPR_PROJECT: ${{ vars.COPR_PROJECT || 'official-knightly/AeroBlock' }}
         run: |
           mkdir -p ~/.config
           printf '%s' "$COPR_CONFIG_CONTENT" > ~/.config/copr
           chmod 600 ~/.config/copr
-          copr-cli build polyfrost/OneClient ~/rpmbuild/SRPMS/aeroblock-bin-*.src.rpm
+          copr-cli build "$COPR_PROJECT" ~/rpmbuild/SRPMS/aeroblock-bin-*.src.rpm
