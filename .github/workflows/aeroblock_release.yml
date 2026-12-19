@@ -654,6 +654,7 @@ jobs:
           overwrite: true
 
   cli:
+    if: ${{ false }} # Release assets are installers only; omit standalone CLI binaries.
     needs: prepare
     permissions:
       contents: write
