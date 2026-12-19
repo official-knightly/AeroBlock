@@ -395,7 +395,7 @@ jobs:
           }
 
       - name: (Windows) Submit SignPath signing request for app binary
-        if: false # Signing credentials not configured.
+        if: ${{ false }} # Signing credentials not configured.
         uses: signpath/github-action-submit-signing-request@ced31329c0317e779dad2eec2a7c3bb46ea1343e # v1.3
         with:
           api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
@@ -409,7 +409,7 @@ jobs:
           output-artifact-directory: signed-bin
 
       - name: (Windows) Swap in signed app binary
-        if: false
+        if: ${{ false }}
         shell: bash
         run: |
           set -euo pipefail
@@ -423,7 +423,7 @@ jobs:
           cp "$signed" "${{ matrix.out_dir }}/oneclient_app.exe"
 
       - name: (Windows) Verify app binary is signed
-        if: false
+        if: ${{ false }}
         shell: pwsh
         run: |
           $sig = Get-AuthenticodeSignature '${{ matrix.out_dir }}/oneclient_app.exe'
@@ -508,7 +508,7 @@ jobs:
           path: ${{ steps.win_installer.outputs.path }}
 
       - name: (Windows) Submit SignPath signing request
-        if: false
+        if: ${{ false }}
         uses: signpath/github-action-submit-signing-request@ced31329c0317e779dad2eec2a7c3bb46ea1343e # v1.3
         with:
           api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
@@ -522,9 +522,9 @@ jobs:
           output-artifact-directory: signed
 
       - name: (Windows) Replace installer with signed one + recompute updater sig
-        if: false
+        if: ${{ false }}
         shell: bash
-        env:
+        env: {}
         run: |
           signed="$(ls signed/*-setup.exe | head -n1)"
           # Overwrite the unsigned installer in the packager out dir with the signed exe.
@@ -589,7 +589,7 @@ jobs:
           version: 0.11.8
 
       - name: Import Apple Developer certificate
-        if: false # Unsigned DMG until Apple credentials are configured.
+        if: ${{ false }} # Unsigned DMG until Apple credentials are configured.
         env:
           APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
           APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
