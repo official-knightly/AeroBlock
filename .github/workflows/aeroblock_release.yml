@@ -67,8 +67,8 @@ jobs:
             echo "::error::Could not read version from [workspace.package] in Cargo.toml"
             exit 1
           fi
-          TAG="oneclient-$VERSION"
-          echo "Releasing OneClient $VERSION"
+          TAG="aeroblock-$VERSION"
+          echo "Releasing AeroBlock $VERSION"
 
           # Abort rather than clobber: a published release (or an existing tag,
           # which only appears once a release is published) means this version
@@ -115,7 +115,7 @@ jobs:
             gh release create "$TAG" \
               --draft \
               --target "$SHA" \
-              --title "OneClient $VERSION" \
+              --title "AeroBlock $VERSION" \
               --notes-file notes.md
           fi
 
