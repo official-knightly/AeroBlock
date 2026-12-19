@@ -3,13 +3,11 @@ name: AeroBlock release build
 
 on:
   workflow_dispatch:
-  workflow_run:
-    workflows:
-      - "AeroBlock Nightly (Unsigned)"
-    types:
-      - completed
+  push:
     branches:
       - main
+    paths:
+      - ".github/workflows/aeroblock_release.yml"
 
 # NOTE: CARGO_PACKAGER_SIGN_PRIVATE_KEY* are deliberately NOT declared at
 # workflow level. Swatinem/rust-cache folds every `CARGO*`-prefixed environment
