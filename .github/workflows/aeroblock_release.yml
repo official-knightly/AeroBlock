@@ -17,7 +17,7 @@ on:
 # individual steps that actually need them instead.
 
 concurrency:
-  group: oneclient-release
+  group: aeroblock-release
   cancel-in-progress: false
 
 jobs:
@@ -81,7 +81,7 @@ jobs:
           # already shipped. A *draft* is a previous failed/partial run of this
           # same workflow, so reuse it.
           if git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null 2>&1; then
-            echo "::error::Tag $TAG already exists on origin - OneClient $VERSION has already been released. Add a change file with \`knope document-change\` first."
+            echo "::error::Tag $TAG already exists on origin - AeroBlock $VERSION has already been released. Add a change file with \`knope document-change\` first."
             exit 1
           fi
 
@@ -91,7 +91,7 @@ jobs:
             RELEASE_EXISTS=1
           fi
           if [ "$RELEASE_EXISTS" = "1" ] && [ "$IS_DRAFT" != "true" ]; then
-            echo "::error::Release $TAG already exists and is published - refusing to overwrite OneClient $VERSION. Add a change file with \`knope document-change\` first."
+            echo "::error::Release $TAG already exists and is published - refusing to overwrite AeroBlock $VERSION. Add a change file with \`knope document-change\` first."
             exit 1
           fi
 
@@ -223,9 +223,9 @@ jobs:
             export CARGO_TARGET_DIR=T:/target
           fi
           if [ -n "${{ matrix.target }}" ]; then
-            cargo build --release --bin oneclient_app --target ${{ matrix.target }}
+            cargo build --release --bin aeroblock_app --target ${{ matrix.target }}
           else
-            cargo build --release --bin oneclient_app
+            cargo build --release --bin aeroblock_app
           fi
 
       - name: (macOS) Verify deployment target
@@ -233,7 +233,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          bin="target/${{ matrix.target }}/release/oneclient_app"
+          bin="target/${{ matrix.target }}/release/aeroblock_app"
           minos="$(vtool -show-build "$bin" | awk '/minos/ {print $2; exit}')"
           echo "linked minos=$minos, declared minimum=${{ matrix.macos_deployment_target }}"
           if [ "$(printf '%s\n%s\n' "$minos" "${{ matrix.macos_deployment_target }}" | sort -V | tail -n1)" != "${{ matrix.macos_deployment_target }}" ]; then
@@ -245,16 +245,16 @@ jobs:
         if: matrix.os_key == 'windows'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: oneclient-windows-${{ matrix.arch }}-binary-unsigned
-          path: ${{ matrix.target != '' && format('target/{0}/release', matrix.target) || 'target/release' }}/oneclient_app.exe
+          name: aeroblock-windows-${{ matrix.arch }}-binary-unsigned
+          path: ${{ matrix.target != '' && format('target/{0}/release', matrix.target) || 'target/release' }}/aeroblock_app.exe
           overwrite: true
 
       - name: (macOS) Upload app binary artifact
         if: matrix.os_key == 'darwin'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: oneclient-macos-${{ matrix.arch }}-binary
-          path: target/${{ matrix.target }}/release/AeroBlock_app
+          name: aeroblock-macos-${{ matrix.arch }}-binary
+          path: target/${{ matrix.target }}/release/aeroblock_app
           overwrite: true
 
       # cargo-packager writes AppRun as 0764 and copies it into the AppDir; appimagetool
@@ -299,9 +299,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          cp target/release/.cargo-packager/deb/*/data/usr/share/applications/oneclient_app.desktop \
-             target/release/oneclient_app.desktop
-          cargo generate-rpm -p packages/oneclient_app
+          cp target/release/.cargo-packager/deb/*/data/usr/share/applications/aeroblock_app.desktop \
+             target/release/aeroblock_app.desktop
+          cargo generate-rpm -p packages/aeroblock_app
           cp target/generate-rpm/*.rpm "${{ steps.outdir.outputs.dir }}/"
 
       # Upload debug info (dSYM / .dwp / .pdb produced by the release profile's
@@ -325,8 +325,8 @@ jobs:
           export PATH="$tool_dir:$PATH"
           SYMS="$(mktemp -d)"
           shopt -s nullglob
-          for f in "$OUT_DIR"/oneclient_app "$OUT_DIR"/oneclient_app.exe \
-                   "$OUT_DIR"/oneclient_app.pdb "$OUT_DIR"/*.dwp "$OUT_DIR"/*.dSYM; do
+          for f in "$OUT_DIR"/aeroblock_app "$OUT_DIR"/aeroblock_app.exe \
+                   "$OUT_DIR"/aeroblock_app.pdb "$OUT_DIR"/*.dwp "$OUT_DIR"/*.dSYM; do
             [ -e "$f" ] || continue
             cp -R "$f" "$SYMS/"
           done
@@ -381,13 +381,13 @@ jobs:
       - name: Download unsigned app binary
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          name: oneclient-windows-${{ matrix.arch }}-binary-unsigned
+          name: aeroblock-windows-${{ matrix.arch }}-binary-unsigned
           path: ${{ matrix.out_dir }}
 
       - name: Verify app binary
         shell: bash
         run: |
-          test -s "${{ matrix.out_dir }}/oneclient_app.exe" || {
+          test -s "${{ matrix.out_dir }}/aeroblock_app.exe" || {
             echo "::error::Missing Windows ${{ matrix.arch }} app binary in ${{ matrix.out_dir }}"
             exit 1
           }
@@ -411,24 +411,24 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          signed="signed-bin/oneclient_app.exe"
+          signed="signed-bin/aeroblock_app.exe"
           if [ ! -e "$signed" ]; then
-            echo "::error::SignPath did not return signed-bin/oneclient_app.exe"
+            echo "::error::SignPath did not return signed-bin/aeroblock_app.exe"
             ls -R signed-bin || true
             exit 1
           fi
           mkdir -p "${{ matrix.out_dir }}"
-          cp "$signed" "${{ matrix.out_dir }}/oneclient_app.exe"
+          cp "$signed" "${{ matrix.out_dir }}/aeroblock_app.exe"
 
       - name: (Windows) Verify app binary is signed
         if: ${{ false }}
         shell: pwsh
         run: |
-          $sig = Get-AuthenticodeSignature '${{ matrix.out_dir }}/oneclient_app.exe'
+          $sig = Get-AuthenticodeSignature '${{ matrix.out_dir }}/aeroblock_app.exe'
           Write-Host "Authenticode status: $($sig.Status)"
           Write-Host "Signer: $($sig.SignerCertificate.Subject)"
           if ($sig.Status -eq 'NotSigned') {
-            Write-Error 'oneclient_app.exe carries no Authenticode signature'
+            Write-Error 'aeroblock_app.exe carries no Authenticode signature'
             exit 1
           }
 
@@ -475,7 +475,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $dest = 'C:\oneclient-smoke'
+          $dest = 'C:\aeroblock-smoke'
           Remove-Item -Recurse -Force $dest -ErrorAction SilentlyContinue
           $exe = Resolve-Path '${{ steps.win_installer.outputs.path }}'
           # NSIS: /S is silent, /D= sets the install dir and must be the last arg.
@@ -485,23 +485,23 @@ jobs:
           Write-Host '--- installed layout ---'
           Get-ChildItem -Recurse $dest | ForEach-Object { Write-Host $_.FullName }
 
-          if (-not (Test-Path "$dest\oneclient_app.exe")) {
-            Write-Error "oneclient_app.exe is not at the root of $dest"
+          if (-not (Test-Path "$dest\aeroblock_app.exe")) {
+            Write-Error "aeroblock_app.exe is not at the root of $dest"
             exit 1
           }
           foreach ($dll in @(Get-ChildItem 'target/crt/*.dll')) {
             if (-not (Test-Path (Join-Path $dest $dll.Name))) {
-              Write-Error "$($dll.Name) did not land beside oneclient_app.exe - cargo-packager put resources elsewhere, so app-local CRT loading will not work"
+              Write-Error "$($dll.Name) did not land beside aeroblock_app.exe - cargo-packager put resources elsewhere, so app-local CRT loading will not work"
               exit 1
             }
           }
-          Write-Host "OK: $($(Get-ChildItem 'target/crt/*.dll').Count) CRT DLLs sit beside oneclient_app.exe"
+          Write-Host "OK: $($(Get-ChildItem 'target/crt/*.dll').Count) CRT DLLs sit beside aeroblock_app.exe"
 
       - name: (Windows) Upload unsigned installer artifact
         id: win_upload_unsigned
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: oneclient-windows-${{ matrix.arch }}-installer-unsigned
+          name: aeroblock-windows-${{ matrix.arch }}-installer-unsigned
           overwrite: true
           path: ${{ steps.win_installer.outputs.path }}
 
@@ -574,11 +574,11 @@ jobs:
       - name: Download app binary
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          name: oneclient-macos-${{ matrix.arch }}-binary
+          name: aeroblock-macos-${{ matrix.arch }}-binary
           path: target/${{ matrix.target }}/release
 
       - name: Restore executable bit
-        run: chmod +x target/${{ matrix.target }}/release/oneclient_app
+        run: chmod +x target/${{ matrix.target }}/release/aeroblock_app
 
       - name: Install cargo-packager
         uses: ./.github/actions/install-cargo-tool
@@ -611,7 +611,7 @@ jobs:
           # the macOS metadata so signing + notarization actually run.
           CERT_ID="$CERT_ID" python3 - <<'PY'
           import os, re
-          p = "packages/oneclient_app/Cargo.toml"
+          p = "packages/aeroblock_app/Cargo.toml"
           s = open(p).read()
           ident = os.environ["CERT_ID"]
           hdr = "[package.metadata.packager.macos]"
@@ -685,7 +685,7 @@ jobs:
 
     runs-on: ${{ matrix.platform }}
     env:
-      CLI_NAME: oneclient-cli-${{ matrix.os_key }}-${{ matrix.arch }}${{ matrix.os_key == 'windows' && '.exe' || '' }}
+      CLI_NAME: aeroblock-cli-${{ matrix.os_key }}-${{ matrix.arch }}${{ matrix.os_key == 'windows' && '.exe' || '' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -715,20 +715,20 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          cargo build --release -p oneclient_cli --bin oneclient ${{ matrix.target != '' && format('--target {0}', matrix.target) || '' }}
+          cargo build --release -p aeroblock_cli --bin aeroblock ${{ matrix.target != '' && format('--target {0}', matrix.target) || '' }}
           dir="target/${{ matrix.target != '' && format('{0}/', matrix.target) || '' }}release"
           ext=""
           [ "${{ matrix.os_key }}" = windows ] && ext=".exe"
           mkdir -p dist
-          cp "$dir/oneclient$ext" "dist/$CLI_NAME"
+          cp "$dir/aeroblock$ext" "dist/$CLI_NAME"
 
       - name: (Windows) Upload unsigned CLI artifact
         id: win_unsigned
         if: matrix.os_key == 'windows'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: oneclient-cli-windows-${{ matrix.arch }}-unsigned
-          path: ${{ matrix.target != '' && format('target/{0}/release', matrix.target) || 'target/release' }}/oneclient.exe
+          name: aeroblock-cli-windows-${{ matrix.arch }}-unsigned
+          path: ${{ matrix.target != '' && format('target/{0}/release', matrix.target) || 'target/release' }}/aeroblock.exe
           overwrite: true
 
       - name: (Windows) Submit SignPath signing request for CLI
@@ -749,11 +749,11 @@ jobs:
         if: matrix.os_key == 'windows'
         shell: pwsh
         run: |
-          $signed = 'signed-cli/oneclient.exe'
+          $signed = 'signed-cli/aeroblock.exe'
           if (-not (Test-Path $signed)) { Get-ChildItem -Recurse signed-cli; Write-Error "SignPath did not return $signed"; exit 1 }
           $sig = Get-AuthenticodeSignature $signed
           Write-Host "Authenticode status: $($sig.Status) $($sig.SignerCertificate.Subject)"
-          if ($sig.Status -eq 'NotSigned') { Write-Error 'oneclient.exe carries no Authenticode signature'; exit 1 }
+          if ($sig.Status -eq 'NotSigned') { Write-Error 'aeroblock.exe carries no Authenticode signature'; exit 1 }
           Copy-Item -Force $signed "dist/$env:CLI_NAME"
 
       - name: (macOS) Sign and notarize CLI
