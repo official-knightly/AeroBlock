@@ -269,8 +269,6 @@ jobs:
         if: matrix.os_key == 'linux'
         env:
           CI: 'true'
-          CARGO_PACKAGER_SIGN_PRIVATE_KEY: ${{ secrets.CARGO_PACKAGER_SIGN_PRIVATE_KEY }}
-          CARGO_PACKAGER_SIGN_PRIVATE_KEY_PASSWORD: ${{ secrets.CARGO_PACKAGER_SIGN_PRIVATE_KEY_PASSWORD }}
         run: cargo packager --release --formats ${{ matrix.formats }} --verbose
 
       - name: Resolve packager output dir
@@ -351,6 +349,7 @@ jobs:
   # ---------------------------------------------------------------------------
   windows-sign:
     needs: [prepare, package]
+    if: ${{ !cancelled() && needs.prepare.result == 'success' }}
     strategy:
       fail-fast: false
       matrix:
@@ -373,22 +372,27 @@ jobs:
         with:
           ref: ${{ needs.prepare.outputs.sha }}
 
-      - name: Find unsigned app binary artifact
-        id: win_unsigned_bin
+      - name: Download unsigned app binary
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: oneclient-windows-${{ matrix.arch }}-binary-unsigned
+          path: ${{ matrix.out_dir }}
+
+      - name: Verify app binary
         shell: bash
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          id="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=oneclient-windows-${{ matrix.arch }}-binary-unsigned" --jq '.artifacts[0].id')"
-          [ -n "$id" ] || { echo "::error::oneclient-windows-${{ matrix.arch }}-binary-unsigned artifact not found"; exit 1; }
-          echo "artifact-id=$id" >> "$GITHUB_OUTPUT"
+          test -s "${{ matrix.out_dir }}/oneclient_app.exe" || {
+            echo "::error::Missing Windows ${{ matrix.arch }} app binary in ${{ matrix.out_dir }}"
+            exit 1
+          }
 
       - name: (Windows) Submit SignPath signing request for app binary
+        if: false # Signing credentials not configured.
         uses: signpath/github-action-submit-signing-request@ced31329c0317e779dad2eec2a7c3bb46ea1343e # v1.3
         with:
           api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
           organization-id: ${{ secrets.SIGNPATH_ORGANIZATION_ID }}
-          project-slug: onelauncher
+          project-slug: onelauncher # TODO: configure AeroBlock SignPath project before enabling
           signing-policy-slug: release-signing
           artifact-configuration-slug: onelauncher-binary
           github-artifact-id: ${{ steps.win_unsigned_bin.outputs.artifact-id }}
@@ -397,6 +401,7 @@ jobs:
           output-artifact-directory: signed-bin
 
       - name: (Windows) Swap in signed app binary
+        if: false
         shell: bash
         run: |
           set -euo pipefail
@@ -410,6 +415,7 @@ jobs:
           cp "$signed" "${{ matrix.out_dir }}/oneclient_app.exe"
 
       - name: (Windows) Verify app binary is signed
+        if: false
         shell: pwsh
         run: |
           $sig = Get-AuthenticodeSignature '${{ matrix.out_dir }}/oneclient_app.exe'
@@ -451,8 +457,6 @@ jobs:
       - name: Package
         shell: bash
         env:
-          CARGO_PACKAGER_SIGN_PRIVATE_KEY: ${{ secrets.CARGO_PACKAGER_SIGN_PRIVATE_KEY }}
-          CARGO_PACKAGER_SIGN_PRIVATE_KEY_PASSWORD: ${{ secrets.CARGO_PACKAGER_SIGN_PRIVATE_KEY_PASSWORD }}
           CI: 'true'
         run: cargo packager --release --formats nsis ${{ matrix.target != '' && format('--target {0}', matrix.target) || '' }} --verbose
 
@@ -496,11 +500,12 @@ jobs:
           path: ${{ steps.win_installer.outputs.path }}
 
       - name: (Windows) Submit SignPath signing request
+        if: false
         uses: signpath/github-action-submit-signing-request@ced31329c0317e779dad2eec2a7c3bb46ea1343e # v1.3
         with:
           api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
           organization-id: ${{ secrets.SIGNPATH_ORGANIZATION_ID }}
-          project-slug: onelauncher
+          project-slug: onelauncher # TODO: configure AeroBlock SignPath project before enabling
           signing-policy-slug: release-signing
           artifact-configuration-slug: onelauncher-installer
           github-artifact-id: ${{ steps.win_upload_unsigned.outputs.artifact-id }}
@@ -509,10 +514,9 @@ jobs:
           output-artifact-directory: signed
 
       - name: (Windows) Replace installer with signed one + recompute updater sig
+        if: false
         shell: bash
         env:
-          CARGO_PACKAGER_SIGN_PRIVATE_KEY: ${{ secrets.CARGO_PACKAGER_SIGN_PRIVATE_KEY }}
-          CARGO_PACKAGER_SIGN_PRIVATE_KEY_PASSWORD: ${{ secrets.CARGO_PACKAGER_SIGN_PRIVATE_KEY_PASSWORD }}
         run: |
           signed="$(ls signed/*-setup.exe | head -n1)"
           # Overwrite the unsigned installer in the packager out dir with the signed exe.
@@ -544,6 +548,7 @@ jobs:
   # ---------------------------------------------------------------------------
   macos-sign:
     needs: [prepare, package]
+    if: ${{ !cancelled() && needs.prepare.result == 'success' }}
     runs-on: macos-latest
     permissions:
       contents: write
@@ -576,6 +581,7 @@ jobs:
           version: 0.11.8
 
       - name: Import Apple Developer certificate
+        if: false # Unsigned DMG until Apple credentials are configured.
         env:
           APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
           APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
@@ -610,21 +616,7 @@ jobs:
           print(f"signing-identity set to: {ident}")
           PY
 
-      - name: (macOS) Compile app icon catalog
-        shell: bash
-        run: |
-          set -euo pipefail
-          out="packages/oneclient_app/icons/generated"
-          mkdir -p "$out"
-          xcrun actool packages/oneclient_app/icons/OneClient.icon \
-            --compile "$out" \
-            --app-icon OneClient \
-            --output-partial-info-plist "$out/partial.plist" \
-            --platform macosx \
-            --minimum-deployment-target 26.0 \
-            --errors --warnings --notices
-          rm -f "$out/OneClient.icns"
-          test -f "$out/Assets.car" || { echo "::error::actool produced no Assets.car"; exit 1; }
+      # Use the checked-in .icns for unsigned builds; .icon compilation requires Xcode 26.
 
       - name: Package
         shell: bash
@@ -633,8 +625,6 @@ jobs:
           APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
           CI: 'false'
-          CARGO_PACKAGER_SIGN_PRIVATE_KEY: ${{ secrets.CARGO_PACKAGER_SIGN_PRIVATE_KEY }}
-          CARGO_PACKAGER_SIGN_PRIVATE_KEY_PASSWORD: ${{ secrets.CARGO_PACKAGER_SIGN_PRIVATE_KEY_PASSWORD }}
         run: cargo packager --release --formats app,dmg --target ${{ matrix.target }} --verbose
 
       - name: Upload installers and build manifest fragment
@@ -740,7 +730,7 @@ jobs:
         with:
           api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
           organization-id: ${{ secrets.SIGNPATH_ORGANIZATION_ID }}
-          project-slug: onelauncher
+          project-slug: onelauncher # TODO: configure AeroBlock SignPath project before enabling
           signing-policy-slug: release-signing
           artifact-configuration-slug: onelauncher-cli
           github-artifact-id: ${{ steps.win_unsigned.outputs.artifact-id }}
@@ -805,6 +795,7 @@ jobs:
 
   manifest:
     needs: [prepare, package, windows-sign, macos-sign]
+    if: ${{ !cancelled() && needs.prepare.result == 'success' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -841,3 +832,30 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ needs.prepare.outputs.tag }}
         run: gh release upload "$TAG" latest.json --clobber --repo "$GITHUB_REPOSITORY"
+
+      - name: Verify all required installers and publish
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          assets="$(gh release view "$TAG" --json assets --jq '.assets[].name')"
+          missing=0
+          for asset in \
+            "AeroBlock_${VERSION}_linux_x86_64.AppImage" \
+            "AeroBlock_${VERSION}_linux_x86_64.deb" \
+            "AeroBlock_${VERSION}_linux_x86_64.rpm" \
+            "AeroBlock_${VERSION}_windows_x86_64.exe" \
+            "AeroBlock_${VERSION}_windows_aarch64.exe" \
+            "AeroBlock_${VERSION}_darwin_x86_64.dmg" \
+            "AeroBlock_${VERSION}_darwin_aarch64.dmg" \
+            "latest.json"; do
+            if ! grep -Fxq "$asset" <<< "$assets"; then
+              echo "::error::Missing required release asset: $asset"
+              missing=1
+            fi
+          done
+          [ "$missing" = 0 ] || exit 1
+          gh release edit "$TAG" --draft=false --latest --repo "$GITHUB_REPOSITORY"
