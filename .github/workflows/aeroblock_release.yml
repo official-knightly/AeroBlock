@@ -799,6 +799,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      actions: write
     steps:
       - name: Download all manifest fragments
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
@@ -859,3 +860,15 @@ jobs:
           done
           [ "$missing" = 0 ] || exit 1
           gh release edit "$TAG" --draft=false --latest --repo "$GITHUB_REPOSITORY"
+
+      # Releases published with GITHUB_TOKEN do not trigger release workflows.
+      - name: Dispatch package publishing workflows
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          for workflow in aur_publish.yml copr_publish.yml flatpak_publish.yml; do
+            gh workflow run "$workflow" --ref "$GITHUB_REF_NAME" -f "tag=$TAG" --repo "$GITHUB_REPOSITORY"
+          done
