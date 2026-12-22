@@ -866,7 +866,7 @@ jobs:
             fi
           done
           [ "$missing" = 0 ] || exit 1
-          gh release edit "$TAG" --draft=false --latest --repo "$GITHUB_REPOSITORY"
+          gh api --method PATCH "repos/$GITHUB_REPOSITORY/releases/$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" --jq .id)" -F draft=false -f make_latest=true
 
       # Releases published with GITHUB_TOKEN do not trigger release workflows.
       - name: Dispatch package publishing workflows
