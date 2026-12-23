@@ -839,7 +839,14 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ needs.prepare.outputs.tag }}
-        run: gh release upload "$TAG" latest.json --clobber --repo "$GITHUB_REPOSITORY"
+        shell: bash
+        run: |
+          set -euo pipefail
+          id="$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq ".[] | select(.tag_name == \"$TAG\") | .id" | head -n1)"
+          [ -n "$id" ]
+          old="$(gh api "repos/$GITHUB_REPOSITORY/releases/$id/assets" --jq '.[] | select(.name == "latest.json") | .id')"
+          if [ -n "$old" ]; then gh api --method DELETE "repos/$GITHUB_REPOSITORY/releases/assets/$old"; fi
+          gh api --method POST "https://uploads.github.com/repos/$GITHUB_REPOSITORY/releases/$id/assets?name=latest.json" -H "Content-Type: application/json" --input latest.json >/dev/null
 
       - name: Verify all required installers and publish
         env:
@@ -849,7 +856,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          assets="$(gh release view "$TAG" --json assets --jq '.assets[].name')"
+          release_id="$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq ".[] | select(.tag_name == \"$TAG\") | .id" | head -n1)"
+          [ -n "$release_id" ] || { echo "::error::Release not found"; exit 1; }
+          assets="$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases/$release_id/assets?per_page=100" --jq '.[].name')"
           missing=0
           for asset in \
             "AeroBlock_${VERSION}_linux_x86_64.AppImage" \
@@ -866,7 +875,7 @@ jobs:
             fi
           done
           [ "$missing" = 0 ] || exit 1
-          gh api --method PATCH "repos/$GITHUB_REPOSITORY/releases/$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" --jq .id)" -F draft=false -f make_latest=true
+          gh api --method PATCH "repos/$GITHUB_REPOSITORY/releases/$release_id" -F draft=false -f make_latest=true
 
       # Releases published with GITHUB_TOKEN do not trigger release workflows.
       - name: Dispatch package publishing workflows
