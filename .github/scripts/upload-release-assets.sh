@@ -33,6 +33,13 @@ case "$OS_KEY" in
     ;;
   *) echo "::error::Unsupported platform $OS_KEY"; exit 1 ;;
 esac
-gh release upload "$TAG" "${upload[@]}" --clobber --repo "$GITHUB_REPOSITORY"
+release_id="$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq ".[] | select(.tag_name == \"$TAG\") | .id" | head -n1)"
+[ -n "$release_id" ] || { echo "::error::Release $TAG not found"; exit 1; }
+for file in "${upload[@]}"; do
+  name="$(basename "$file")"
+  asset_id="$(gh api "repos/$GITHUB_REPOSITORY/releases/$release_id/assets" --jq ".[] | select(.name == \"$name\") | .id")"
+  if [ -n "$asset_id" ]; then gh api --method DELETE "repos/$GITHUB_REPOSITORY/releases/assets/$asset_id"; fi
+  gh api --method POST "https://uploads.github.com/repos/$GITHUB_REPOSITORY/releases/$release_id/assets?name=$name" -H "Content-Type: application/octet-stream" --input "$file" >/dev/null
+done
 # No signed updater payload is available for unsigned releases.
 printf '{}\n' > "fragments/${OS_KEY}-${ARCH}.json"
