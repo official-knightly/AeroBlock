@@ -1,0 +1,25 @@
+name: Publish existing desktop installers
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/publish-existing-installers.yml]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Publish existing release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          id="$(gh api --paginate "repos/$GH_REPO/releases?per_page=100" --jq '.[] | select(.tag_name == "aeroblock-2.14.1") | .id')"
+          test -n "$id"
+          assets="$(gh api "repos/$GH_REPO/releases/$id/assets" --jq '.[].name')"
+          for name in AeroBlock_2.14.1_windows_x86_64.exe AeroBlock_2.14.1_windows_aarch64.exe AeroBlock_2.14.1_linux_x86_64.AppImage AeroBlock_2.14.1_linux_x86_64.deb AeroBlock_2.14.1_linux_x86_64.rpm; do
+            grep -Fxq "$name" <<< "$assets" || { echo "Missing $name"; exit 1; }
+          done
+          gh api --method PATCH "repos/$GH_REPO/releases/$id" -F draft=false -f make_latest=true
